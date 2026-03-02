@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Revista Académica — Parte Revisora</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink:    #1a1a2e;
+      --paper:  #f5f0e8;
+      --cream:  #ede8dc;
+      --accent: #c1440e;
+      --gold:   #b8860b;
+      --sage:   #4a7c59;
+      --muted:  #8a8070;
+      --border: #c8c0b0;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Mono', monospace;
+      background: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    /* Para el header */
+    header {
+      background: var(--ink);
+      color: var(--paper);
+      padding: 24px 40px 18px;
+      border-bottom: 3px solid var(--accent);
+      display: flex;
+      align-items: flex-end;
+      gap: 20px;
+    }
+    header h1 {
+      font-family: 'Crimson Pro', serif;
+      font-size: 1.9rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      line-height: 1;
+    }
+    header .subtitle {
+      font-size: 0.6rem;
+      color: var(--muted);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      padding-bottom: 3px;
+    }
+    header .sync-bar {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    #syncStatus { font-size: 0.68rem; color: var(--muted); letter-spacing: 0.08em; }
+    #syncStatus.online  { color: #6dbf8c; }
+    #syncStatus.offline { color: #e07b5a; }
+
+    /* Para el layout */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 0;
+      min-height: calc(100vh - 78px);
+    }
+
+    /* Panel label */
+    .panel-label {
+      font-size: 0.58rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .panel-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* Para el tablero */
+    .content {
+      padding: 32px 36px;
+      border-right: 1px solid var(--border);
+      overflow-x: auto;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+    .toolbar input[type="text"] { width: 210px; }
+    .toolbar select              { width: 170px; }
+    .results-count {
+      margin-left: auto;
+      font-size: 0.63rem;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+
+    input[type="text"], textarea, select {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.78rem;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--paper);
+      color: var(--ink);
+      transition: border-color 0.15s;
+    }
+    input[type="text"]:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.77rem;
+    }
+    thead tr { background: var(--ink); color: var(--paper); }
+    th {
+      padding: 10px 14px;
+      text-align: left;
+      font-size: 0.58rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      font-weight: 500;
+    }
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.12s;
+    }
+    tbody tr:hover { background: var(--cream); }
+    tbody tr.selected-row { background: #ffe8c8 !important; }
+    td { padding: 10px 14px; vertical-align: middle; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 3px;
+      font-size: 0.6rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      font-weight: 500;
+    }
+    .badge-enviado   { background: #e8e4dc; color: #6b5e4e; }
+    .badge-revision  { background: #fff3cd; color: #7a5c00; }
+    .badge-aceptado  { background: #d4edda; color: #1e5c30; }
+    .badge-rechazado { background: #fde8e4; color: #8b2010; }
+    .badge-synced    { background: #d4edda; color: #1e5c30; font-size: 0.58rem; }
+    .badge-pending   { background: #fff3cd; color: #7a5c00; font-size: 0.58rem; }
+
+    .btn-select {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.6rem;
+      letter-spacing: 0.08em;
+      padding: 5px 12px;
+      border: 1.5px solid var(--ink);
+      background: transparent;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s;
+      text-transform: uppercase;
+    }
+    .btn-select:hover  { background: var(--ink); color: var(--paper); }
+    .btn-select.active { background: var(--accent); color: white; border-color: var(--accent); }
+
+    .empty-msg {
+      text-align: center;
+      padding: 40px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      letter-spacing: 0.05em;
+    }
+
+    /* Para el area de revision */
+    .sidebar {
+      background: var(--cream);
+      padding: 32px 26px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 14px;
+    }
+    label {
+      font-size: 0.6rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    textarea {
+      resize: vertical;
+      min-height: 68px;
+      width: 100%;
+    }
+    select { width: 100%; }
+
+    /* Para el articulo seleccionado */
+    #selectedArticleInfo {
+      display: none;
+      background: var(--ink);
+      color: var(--paper);
+      border-radius: 4px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 0.7rem;
+      line-height: 1.6;
+    }
+    #selectedArticleInfo.visible { display: block; }
+    #selectedArticleInfo strong {
+      color: var(--gold);
+      display: block;
+      font-size: 0.78rem;
+    }
+    #clearSelection {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.62rem;
+      cursor: pointer;
+      letter-spacing: 0.08em;
+      margin-top: 4px;
+      padding: 0;
+      text-decoration: underline;
+      font-family: 'DM Mono', monospace;
+    }
+    #clearSelection:hover { color: var(--accent); }
+
+    .no-selection-msg {
+      text-align: center;
+      padding: 30px 10px;
+      color: var(--muted);
+      font-size: 0.72rem;
+      line-height: 1.7;
+      letter-spacing: 0.04em;
+    }
+    .no-selection-msg span {
+      display: block;
+      font-size: 1.8rem;
+      margin-bottom: 10px;
+      opacity: 0.4;
+    }
+
+    .btn-primary {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 10px 18px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      background: var(--accent);
+      color: white;
+      width: 100%;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn-primary:hover   { opacity: 0.88; }
+    .btn-primary:active  { transform: scale(0.98); }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-sync {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.63rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 8px 16px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      background: var(--ink);
+      color: var(--paper);
+      transition: opacity 0.15s;
+    }
+    .btn-sync:hover { opacity: 0.8; }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--ink);
+      color: var(--paper);
+      padding: 11px 18px;
+      border-radius: 5px;
+      font-size: 0.7rem;
+      letter-spacing: 0.05em;
+      border-left: 3px solid var(--accent);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.2s, transform 0.2s;
+      pointer-events: none;
+      z-index: 999;
+      max-width: 300px;
+    }
+    #toast.show    { opacity: 1; transform: translateY(0); }
+    #toast.success { border-left-color: var(--sage); }
+    #toast.error   { border-left-color: #e07b5a; }
+
+
+    /* Para las revisiones expandibles */
+    .btn-toggle {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.6rem;
+      padding: 3px 8px;
+      margin-left: 8px;
+      border: 1px solid var(--border);
+      background: var(--paper);
+      border-radius: 3px;
+      cursor: pointer;
+      color: var(--muted);
+      transition: background 0.12s, color 0.12s;
+    }
+    .btn-toggle:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+    .reviews-panel {
+      background: #f0ece2;
+      border-top: 1px solid var(--border);
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .review-card {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 14px 16px;
+    }
+
+    .review-card-header {
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .review-field {
+      margin-bottom: 8px;
+    }
+    .review-field:last-child { margin-bottom: 0; }
+
+    .review-label {
+      display: block;
+      font-size: 0.58rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .review-field p {
+      font-size: 0.76rem;
+      line-height: 1.6;
+      color: var(--ink);
+      margin: 0;
+    }
+    /* Responsivo */
+    @media (max-width: 800px) {
+      .main-grid { grid-template-columns: 1fr; }
+      .content   { border-right: none; border-bottom: 1px solid var(--border); padding: 20px 16px; }
+      .sidebar   { padding: 20px 16px; }
+      header     { padding: 16px 18px 12px; flex-wrap: wrap; gap: 10px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="subtitle">Sistema de revisión por pares — Parte Revisora</div>
+    <h1>Revista Académica</h1>
+  </div>
+  <div class="sync-bar">
+    <span id="syncStatus">● offline</span>
+    <button class="btn-sync" onclick="syncData()">↑ Sincronizar</button>
+    <button class="btn-sync" style="background:#6b2d0e;" onclick="resetDB()">↺ Reset datos</button>
+  </div>
+</header>
+
+<div class="main-grid">
+
+  <!-- ── Tablero ── -->
+  <main class="content">
+    <div class="panel-label">Tablero de artículos</div>
+
+    <div class="toolbar">
+      <input type="text" id="searchInput" placeholder="Buscar por título…" oninput="renderTable()">
+      <select id="filterStatus" onchange="renderTable()">
+        <option value="">Todos los estados</option>
+        <option value="enviado">Enviado</option>
+        <option value="en revisión">En revisión</option>
+        <option value="revisado - aceptado">Aceptado</option>
+        <option value="revisado - rechazado">Rechazado</option>
+      </select>
+      <span class="results-count" id="resultsCount"></span>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Título</th>
+          <th>Autor</th>
+          <th>Estado</th>
+          <th>Sync</th>
+          <th>Acción</th>
+        </tr>
+      </thead>
+      <tbody id="dashboardBody"></tbody>
+    </table>
+  </main>
+
+  <!-- Revision -->
+  <aside class="sidebar">
+    <div class="panel-label">Revisión estructurada</div>
+
+    <!-- Mensaje cuando no hay artículo seleccionado -->
+    <div id="noSelectionMsg" class="no-selection-msg">
+      <span>📋</span>
+      Selecciona un artículo del tablero usando el botón <strong>"Revisar"</strong> para comenzar.
+    </div>
+
+    <!-- Info del artículo seleccionado -->
+    <div id="selectedArticleInfo">
+      <strong id="selectedTitle">—</strong>
+      <span id="selectedAuthor" style="color:var(--muted);font-size:0.65rem;"></span>
+      <button id="clearSelection" onclick="clearSelectedArticle()">✕ Cancelar selección</button>
+    </div>
+
+    <!-- Formulario -->
+    <form id="reviewForm" style="display:none;">
+      <input type="hidden" id="articleId">
+
+      <div class="form-group">
+        <label>Fortalezas</label>
+        <textarea id="strengths" placeholder="Aspectos positivos del artículo…" required></textarea>
+      </div>
+      <div class="form-group">
+        <label>Debilidades</label>
+        <textarea id="weaknesses" placeholder="Aspectos a mejorar…" required></textarea>
+      </div>
+      <div class="form-group">
+        <label>Comentarios por sección</label>
+        <textarea id="sectionComments" placeholder="Introducción, metodología, resultados…"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Recomendación final</label>
+        <select id="recommendation" required>
+          <option value="">— Seleccionar —</option>
+          <option value="aceptar">✓ Aceptar</option>
+          <option value="rechazar">✗ Rechazar</option>
+        </select>
+      </div>
+
+      <button type="submit" class="btn-primary">Guardar revisión</button>
+    </form>
+  </aside>
+
+</div>
+
+<div id="toast"></div>
+
+<script src="db.js"></script>
+<script src="app.js"></script>
+<script src="sync.js"></script>
+<script>
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js");
+  }
+</script>
+</body>
+</html>
